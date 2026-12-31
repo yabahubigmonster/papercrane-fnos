@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小纸鹤</title>
+  <script src="./skins.js"></script>
+  <script>
+    (() => {
+      let mode = "system";
+      try {
+        const saved = localStorage.getItem("papercrane.theme");
+        if (saved === "system" || saved === "light" || saved === "dark") mode = saved;
+      } catch (_) {}
+      let systemLight = false;
+      try { systemLight = window.matchMedia("(prefers-color-scheme: light)").matches; } catch (_) {}
+      const resolved = mode === "system" ? (systemLight ? "light" : "dark") : mode;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.style.colorScheme = resolved;
+      let skin = "minimal";
+      try {
+        const registry = window.PapercraneSkins;
+        if (registry && typeof registry.readStored === "function") skin = registry.readStored();
+      } catch (_) {}
+      document.documentElement.dataset.skin = skin || "minimal";
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M62 64L90 76L70 74Z" fill="#BFDBFE"/><path d="M50 52L90 36L64 66Z" fill="#DBEAFE"/><path d="M34 64L50 52L64 66L48 78Z" fill="#FFFFFF"/><path d="M34 64L10 38L50 52Z" fill="#FFFFFF"/><path d="M34 64L20 26L28 28L44 58Z" fill="#FFFFFF"/><path d="M20 26L10 28L22 33Z" fill="#DBEAFE"/></svg></span>
+      <div>
+        <h1>小纸鹤</h1>
+        <button type="button" class="notice-ticker" id="notice-ticker" aria-live="polite">
+          <svg class="notice-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <span class="notice-text" id="notice-text">正在整理最近事项…</span>
+        </button>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="calendar">日历</button>
+      <button class="tab" data-tab="items">事项</button>
+      <button class="tab" data-tab="templates">模板</button>
+      <button class="tab" data-tab="capsules">寄语</button>
+      <button class="tab" data-tab="daily">每日推送</button>
+      <button class="tab" data-tab="logs">日志</button>
+    </nav>
+    <div class="topbar-right">
+    <div class="theme-switch" id="theme-switch" role="group" aria-label="主题模式">
+      <span class="theme-slider" aria-hidden="true"></span>
+      <button type="button" data-theme="system" class="active" aria-pressed="true" title="跟随系统" aria-label="跟随系统">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span>跟随系统</span>
+      </button>
+      <button type="button" data-theme="light" aria-pressed="false" title="浅色" aria-label="浅色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+        <span>浅色</span>
+      </button>
+      <button type="button" data-theme="dark" aria-pressed="false" title="深色" aria-label="深色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+        <span>深色</span>
+      </button>
+    </div>
+    <button type="button" class="icon-btn settings-btn" id="settings-btn" title="设置与备份" aria-label="设置与备份">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button type="button" class="user-chip" id="user-chip" title="账号与数据空间">
+      <span class="user-avatar" id="user-avatar">小</span>
+      <span class="user-chip-text"><b id="user-chip-name">用户</b><small id="user-chip-mode">本地账号</small></span>
+    </button>
+    </div>
+  </header>
+
+  <main>
+    <aside id="onboarding-guide" class="onboarding-guide" hidden aria-label="新手引导">
+      <div class="onboarding-head">
+        <div class="onboarding-title-wrap">
+          <h2 class="onboarding-title">新手引导</h2>
+          <span class="hint onboarding-subtitle">两步上手，随时可以跳过</span>
+        </div>
+        <button type="button" id="onboarding-snooze-x" class="onboarding-close" aria-label="稍后再说" title="稍后再说">×</button>
+      </div>
+      <div class="onboarding-steps">
+        <div class="onboarding-step" data-step="channel">
+          <div class="onboarding-step-main">
+            <span class="onboarding-badge" id="onboarding-channel-badge" aria-hidden="true">1</span>
+            <div class="onboarding-step-text">
+              <h3>配置推送渠道</h3>
+              <p class="hint">在『推送设置』里添加飞书、钉钉、邮箱或通用 Webhook 渠道，用于接收提醒。</p>
+            </div>
+          </div>
+          <div class="onboarding-step-action">
+            <button type="button" id="onboarding-channel-btn" class="onboarding-btn onboarding-btn-secondary">去配置渠道</button>
+            <span class="onboarding-done-text" id="onboarding-channel-done" hidden>已完成</span>
+          </div>
+        </div>
+        <div class="onboarding-step" data-step="item">
+          <div class="onboarding-step-main">
+            <span class="onboarding-badge" id="onboarding-item-badge" aria-hidden="true">2</span>
+            <div class="onboarding-step-text">
+              <h3>添加第一个事项</h3>
+              <p class="hint">记录要提醒的事，设置日期、时间与重复规则；保存后按渠道推送。也可以用事项页的快速添加输入一句话。</p>
+            </div>
+          </div>
+          <div class="onboarding-step-action">
+            <button type="button" id="onboarding-item-btn" class="onboarding-btn onboarding-btn-secondary">去添加事项</button>
+            <span class="onboarding-done-text" id="onboarding-item-done" hidden>已完成</span>
+          </div>
+        </div>
+      </div>
+      <div class="onboarding-footer">
+        <label class="check onboarding-never-label" for="onboarding-never"><input type="checkbox" id="onboarding-never" /> 不再弹出</label>
+        <button type="button" id="onboarding-snooze" class="onboarding-btn onboarding-btn-link">稍后再说</button>
+      </div>
+      <p class="hint onboarding-note">稍后再说只在本次浏览隐藏；选「不再弹出」后不再显示，可在 设置 → 偏好设置 重新开启</p>
+      <p id="onboarding-msg" class="msg" role="status" hidden></p>
+    </aside>
+    <section id="tab-calendar" class="panel active">
+      <div class="cal-toolbar">
+        <div class="cal-nav">
+          <button id="cal-today" class="secondary">今天</button>
+          <button id="cal-prev" class="icon-btn" aria-label="上一页">‹</button>
+          <button id="cal-next" class="icon-btn" aria-label="下一页">›</button>
+          <h2 id="cal-title"></h2>
+        </div>
+        <div class="cal-views" id="cal-views">
+          <button data-view="month" class="active">月</button>
+          <button data-view="week">周</button>
+          <button data-view="day">日</button>
+          <button data-view="agenda">日程</button>
+        </div>
+        <div class="cal-tools">
+          <div class="search-box">
+            <input id="cal-search" type="search" placeholder="搜索全部事项，回车跳转" autocomplete="off" aria-label="搜索全部事项" aria-controls="cal-search-results" aria-expanded="false" />
+            <div id="cal-search-results" class="search-results" role="listbox" aria-label="全部事项搜索结果" hidden></div>
+          </div>
+          <select id="cal-kind-filter" title="按类型筛选"><option value="">全部类型</option></select>
+          <select id="cal-channel-filter" title="按渠道筛选"><option value="">全部渠道</option></select>
+          <select id="cal-weekstart" title="每周起始日">
+            <option value="1">周一开头</option>
+            <option value="0">周日开头</option>
+          </select>
+          <button id="cal-new" class="primary">+ 新建</button>
+        </div>
+      </div>
+      <div class="cal-layout">
+        <div class="card cal-main" id="cal-stage"></div>
+        <aside class="card cal-side" id="cal-side"></aside>
+      </div>
+      <p class="hint cal-tip">单击日期查看农历、节气、节日与国家纪念日详情 · 双击日期直接新建事项 · 快捷键：<kbd>T</kbd> 今天 · <kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>1</kbd>–<kbd>4</kbd> 切视图 · <kbd>N</kbd> 新建 · <kbd>/</kbd> 搜索</p>
+    </section>
+
+    <section id="tab-items" class="panel">
+      <div class="card full">
+        <div class="card-head">
+          <div>
+            <h2>全部事项</h2>
+            <p class="hint">涵盖日常待办、会员到期、域名到期、生日提醒与纪念日；支持高级重复规则、农历与倒计时。</p>
+          </div>
+          <div class="actions" style="margin-top:0">
+            <span id="item-stats" class="badge"></span>
+            <button id="kind-manage" class="secondary">管理类型</button>
+            <button id="item-new" class="primary">+ 新建事项</button>
+          </div>
+        </div>
+        <form id="quick-add-form" class="filters quick-add-form" autocomplete="off">
+          <input id="quick-add-input" type="text" maxlength="200" placeholder="快速添加：每周二早上 9 点提醒我浇花，提前 10 分钟" aria-label="快速添加事项：输入中文自然语言，例如 每周二早上 9 点提醒我浇花，提前 10 分钟，解析预览确认后再保存" />
+          <button type="submit" id="quick-add-btn" class="secondary">解析预览</button>
+        </form>
+        <p class="quick-add-msg hint" id="quick-add-msg" hidden></p>
+        <div class="filters">
+          <input id="item-q" type="search" placeholder="搜索标题 / 备注" />
+          <select id="item-kind"><option value="">全部类型</option></select>
+          <select id="item-status">
+            <option value="">全部状态</option>
+            <option value="active">待完成</option>
+            <option value="done">已完成</option>
+            <option value="disabled">已停用</option>
+          </select>
+          <select id="item-channel"><option value="">全部渠道</option></select>
+        </div>
+        <div id="item-list" class="item-grid"></div>
+        <div id="item-more" class="item-more" hidden><button id="item-more-btn" type="button" class="secondary"></button></div>
+      </div>
+    </section>
+
+    <section id="tab-daily" class="panel">
+      <div class="card full daily-card">
+        <div class="card-head">
+          <div>
+            <h2>每日推送</h2>
+            <p class="hint">每天定时给指定渠道发一条温馨小文案或每日天气。温馨小文案现在就能用；天气数据源等你规划好后接入，未接入前不会发假天气。</p>
+          </div>
+          <span id="daily-status-pill" class="pill muted"></span>
+        </div>
+        <p id="daily-next-run" class="hint daily-next-run"></p>
+        <div class="daily-layout">
+          <form id="daily-form" class="daily-form">
+            <label class="check"><input type="checkbox" id="daily-enabled" /> 开启每日定时推送</label>
+            <div class="row">
+              <label>推送时间<input type="time" id="daily-time" required value="08:30" /></label>
+              <label>推送时区<select id="daily-tz"></select></label>
+            </div>
+            <label>推送到哪个渠道<select id="daily-channel"></select></label>
+            <label>推送内容
+              <select id="daily-mode">
+                <option value="quote">温馨小文案（每日定时轮换）</option>
+              </select>
+            </label>
+            <div id="daily-quote-box">
+              <label>自定义文案（可选，每行一条）
+                <textarea id="daily-quotes" rows="7" maxlength="8000" placeholder="留空则使用内置温馨文案池，每天轮换一条。&#10;也可以每行写一条自己的文案……"></textarea>
+              </label>
+              <p class="hint" id="daily-quote-hint"></p>
+            </div>
+            <div id="daily-weather-box" hidden>
+              <label>城市（预留字段）<input id="daily-city" maxlength="40" placeholder="例如：杭州" /></label>
+              <p class="hint" id="daily-weather-note"></p>
+            </div>
+            <div class="row">
+              <label>消息格式
+                <select id="daily-format">
+                  <option value="card">卡片</option>
+                  <option value="text">文本</option>
+                </select>
+              </label>
+              <label>主题色
+                <select id="daily-accent">
+                  <option value="blue">蓝色</option>
+                  <option value="wathet">天青</option>
+                  <option value="turquoise">青绿</option>
+                  <option value="green">翠绿</option>
+                  <option value="yellow">明黄</option>
+                  <option value="orange">橙色</option>
+                  <option value="red">红色</option>
+                  <option value="carmine">玫红</option>
+                  <option value="violet">紫罗兰</option>
+                  <option value="purple">紫色</option>
+                  <option value="indigo">靛蓝</option>
+                  <option value="grey">灰色</option>
+                </select>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit" id="daily-save" class="primary">保存设置</button>
+              <button type="button" id="daily-test" class="secondary">发送测试</button>
+              <span id="daily-msg" class="msg"></span>
+            </div>
+          </form>
+          <div class="daily-preview-col">
+            <div class="ch-tpl-preview-head"><span>实时预览（与保存后实际推送一致）</span><span id="daily-mode-badge" class="pill muted">温馨小文案</span></div>
+            <div id="daily-preview"></div>
+            <p id="daily-preview-next" class="hint"></p>
+            <p class="hint">投递结果与跳过原因可在「日志」页按事件「每日推送」筛选查看。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-templates" class="panel">
+      <div class="card full">
+        <div class="card-head">
+          <div>
+            <h2>推送模板</h2>
+            <p class="hint">模板决定提醒消息长什么样（标题、正文、版式与主题色），不决定提醒时间和发到哪个渠道。选择顺序：事项专用模板 → 渠道绑定模板 → 事项类型专属模板 → 全局默认模板 → 内置简洁文本。</p>
+          </div>
+          <button id="tpl-new" class="primary">+ 新建模板</button>
+        </div>
+        <div class="tpl-compare-bar">
+          <span class="tpl-compare-text">用同一条事项预览所有模板：</span>
+          <select id="tpl-compare-item"><option value="">各模板默认示例数据</option></select>
+          <span class="hint">选一个你建好的事项，可横向对比每套模板的真实效果</span>
+        </div>
+        <details class="tpl-guide" id="tpl-guide">
+          <summary>模板使用教程 · 字段含义 · 各渠道卡片边界（新手先看这里）</summary>
+          <div id="tpl-guide-body" class="tpl-guide-body"></div>
+        </details>
+        <div id="tpl-groups">
+          <h3 class="tpl-group-title">通用模板<span class="hint">渠道与事项都未指定、且类型无专属模板时使用</span></h3>
+          <div id="tpl-grid" class="tpl-grid"></div>
+          <h3 class="tpl-group-title">类型专属模板<span class="hint">对应类型事项自动优先匹配（事项专用/渠道绑定仍优先于它）</span></h3>
+          <div id="tpl-kind-grid" class="tpl-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-capsules" class="panel">
+      <div class="card full">
+        <div class="card-head">
+          <div>
+            <h2>未来寄语</h2>
+            <p class="hint">写几句话，寄给未来的你：封存后内容立即加密，<strong>不可修改、不可查看</strong>，到了约定时间由「发件邮箱」自动寄到指定邮箱。</p>
+          </div>
+          <button id="capsule-new" class="primary">+ 写一封信</button>
+        </div>
+        <div id="capsule-list" class="capsule-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="panel">
+      <div class="card full">
+        <div class="card-head">
+          <div>
+            <h2>运行与投递日志</h2>
+            <p class="hint">记录每次推送的请求、响应、耗时与排查建议（失败时展开该条可见「排查建议」），凭据已脱敏。</p>
+            <p class="hint" id="log-retention">自动清理：每个账号最多保留最近 2000 条、180 天，超出后自动清理最旧记录。</p>
+          </div>
+          <div class="actions log-stats" id="log-stats"></div>
+        </div>
+        <div class="filters">
+          <select id="log-status">
+            <option value="">全部状态</option>
+            <option value="ok">成功</option>
+            <option value="fail">失败</option>
+            <option value="skip">跳过</option>
+          </select>
+          <select id="log-event">
+            <option value="">全部事件</option>
+            <option value="deliver">定时投递</option>
+            <option value="test">渠道测试</option>
+            <option value="config">渠道配置</option>
+            <option value="item">事项变更</option>
+            <option value="scheduler">调度器</option>
+            <option value="capsule">未来寄语</option>
+            <option value="daily">每日推送</option>
+          </select>
+          <select id="log-channel"><option value="">全部渠道</option></select>
+          <input id="log-q" type="search" placeholder="搜索标题 / 错误码 / 详情" />
+          <button id="log-refresh" class="secondary">刷新</button>
+          <button id="log-copy" class="secondary" title="把当前筛选出来的日志（最多 150 条，含请求/响应与排查建议）复制成文本；不筛选就是当前列表里的全部日志">复制当前日志</button>
+          <button id="log-export" class="secondary" title="下载 JSON 诊断包：应用版本、日志统计、保留策略与全部日志（最多 2000 条，含脱敏后的请求/响应与排查建议），适合保存或发给开发者排查">导出诊断包 (.json)</button>
+          <button id="run-due" class="secondary">立即扫描</button>
+        </div>
+        <div id="log-list" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="item-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card item-modal-card">
+      <div class="card-head">
+        <h2 id="form-title">新建事项</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-scroll">
+        <form id="item-form">
+          <input type="hidden" id="f-id" />
+          <div class="item-section-title">基本</div>
+          <div class="row">
+            <label>类型
+              <select id="f-kind">
+                <option value="todo">日常待办</option>
+                <option value="subscription">会员到期</option>
+                <option value="domain">域名到期</option>
+                <option value="birthday">生日提醒</option>
+                <option value="anniversary">纪念日</option>
+              </select>
+            </label>
+            <label style="min-width:0">历法
+              <select id="f-calendar" style="min-width:0">
+                <option value="solar">公历</option>
+                <option value="lunar">农历（按农历生日/纪念日）</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="f-calendar-hint"></p>
+          <label>标题<input id="f-title" required maxlength="120" placeholder="例如：域名续费 / 妈妈生日" /></label>
+          <div class="row">
+            <label>开始日期<input id="f-date" type="date" required /></label>
+            <label><span id="f-time-label">时间</span><input id="f-time" type="time" value="09:00" /></label>
+          </div>
+          <label class="check"><input id="f-all-day" type="checkbox" /> 全天事项（不显示具体时间）</label>
+          <p class="hint" id="f-all-day-hint" hidden>全天只影响列表/日历的显示方式（不显示钟点、排在当天最前），仍会在当天这个时间推送，再减去提前提醒分钟数。</p>
+          <p class="hint form-warmtip" id="f-anniversary-tip" hidden></p>
+          <div class="item-section-title">重复</div>
+          <div class="repeat-presets" id="f-repeat-presets" role="group" aria-label="重复快捷预设">
+            <button type="button" data-repeat-preset="once" aria-pressed="true">仅一次</button>
+            <button type="button" data-repeat-preset="daily" aria-pressed="false">每天</button>
+            <button type="button" data-repeat-preset="weekly" aria-pressed="false">每周</button>
+            <button type="button" data-repeat-preset="monthly" aria-pressed="false">每月</button>
+            <button type="button" data-repeat-preset="yearly" aria-pressed="false">每年</button>
+            <button type="button" data-repeat-preset="custom" aria-pressed="false">自定义</button>
+          </div>
+          <div id="f-repeat-custom" hidden>
+            <div class="row">
+              <label>重复
+                <select id="f-repeat">
+                  <option value="once">仅一次</option>
+                  <option value="daily">每天</option>
+                  <option value="weekly">每周</option>
+                  <option value="monthly">每月</option>
+                  <option value="yearly">每年</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p class="hint form-warmtip" id="f-repeat-kind-tip" hidden></p>
+          <details class="item-adv" id="f-interval-adv">
+            <summary id="f-interval-summary">自定义重复间隔（当前：每 1 天一次，即每天）</summary>
+            <div class="item-adv-body">
+              <label id="f-interval-wrap">每
+                <span class="interval-field">
+                  <input id="f-interval" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" />
+                  <span class="interval-unit" id="f-interval-unit">天</span>
+                </span>
+              </label>
+              <p class="hint" id="f-interval-hint" hidden></p>
+            </div>
+          </details>
+          <div id="f-weekly-opts" hidden>
+            <div class="weekday-field">
+              <div class="weekday-title">重复星期 <span class="weekday-sub">点选哪几天重复；不选则按起始日的星期重复</span></div>
+              <div class="weekday-picker" id="f-weekday-picker" role="group" aria-label="重复星期">
+                <button type="button" data-wd="1" aria-pressed="false">周一</button>
+                <button type="button" data-wd="2" aria-pressed="false">周二</button>
+                <button type="button" data-wd="3" aria-pressed="false">周三</button>
+                <button type="button" data-wd="4" aria-pressed="false">周四</button>
+                <button type="button" data-wd="5" aria-pressed="false">周五</button>
+                <button type="button" data-wd="6" aria-pressed="false">周六</button>
+                <button type="button" data-wd="7" aria-pressed="false">周日</button>
+              </div>
+              <input id="f-weekdays" type="hidden" value="" />
+            </div>
+          </div>
+          <div id="f-monthly-opts" hidden>
+            <label>每月第几个星期几（可选，如「3,1」为第 3 个周一，「-1,5」为最后一个周五）
+              <input id="f-month-weekday" placeholder="留空则按每月同一天" />
+            </label>
+            <div id="f-monthly-mode-wrap">
+              <label>小月缺日策略
+                <select id="f-monthly-day-mode">
+                  <option value="last_day">回落当月最后一天（默认，不漏月份）</option>
+                  <option value="skip">严格按指定日，无该日的月份跳过</option>
+                </select>
+              </label>
+            </div>
+            <p class="hint form-warmtip" id="f-monthly-policy-hint" hidden></p>
+          </div>
+          <div class="occ-preview" id="f-occurrences-preview" aria-live="polite">
+            <div class="occ-preview-head">
+              <span class="occ-preview-title">未来 3 次提醒</span>
+              <span class="occ-preview-status hint" id="f-occ-preview-status" hidden></span>
+            </div>
+            <ul class="occ-preview-list" id="f-occ-preview-list"></ul>
+            <p class="occ-preview-empty hint" id="f-occ-preview-empty" hidden></p>
+          </div>
+          <details class="item-adv" id="f-item-adv">
+            <summary>更多选项：时区、优先级、截止方式（可选）</summary>
+            <div class="item-adv-body">
+              <div class="row">
+                <label>时区<select id="f-tz"></select></label>
+                <label>优先级
+                  <select id="f-priority">
+                    <option value="0">普通（不设标记）</option>
+                    <option value="1">重要</option>
+                  </select>
+                </label>
+              </div>
+              <p class="hint tz-hint" id="f-tz-hint">按所选时区的当地时间提醒与推送；留空跟随 NAS 系统时区。</p>
+              <div class="row">
+                <label>截止方式
+                  <select id="f-end-mode">
+                    <option value="never">永不截止</option>
+                    <option value="date">截止到某天</option>
+                    <option value="count">重复固定次数</option>
+                  </select>
+                </label>
+                <label id="f-end-date-wrap" hidden>截止日期<input id="f-end-date" type="date" /></label>
+                <label id="f-end-count-wrap" hidden>重复次数<input id="f-end-count" type="number" min="1" max="10000" value="10" /></label>
+              </div>
+            </div>
+          </details>
+          <div class="item-section-title">提醒与推送</div>
+          <div class="row item-lead-row">
+            <div class="lead-field">
+              <label>提前提醒（分钟）<input id="f-lead" type="number" min="0" max="525600" value="0" /></label>
+              <div class="quick-leads">
+                <button type="button" data-lead="0">准点</button>
+                <button type="button" data-lead="15">提前 15 分</button>
+                <button type="button" data-lead="60">提前 1 小时</button>
+                <button type="button" data-lead="1440">提前 1 天</button>
+                <button type="button" data-lead="10080">提前 1 周</button>
+              </div>
+              <p class="hint lead-field-hint">快捷按钮只改上方分钟数，也可手动输入；提前量只影响这件事的提醒时间，与渠道无关。</p>
+            </div>
+            <label>推送渠道<select id="f-channel"></select></label>
+          </div>
+          <div class="tpl-pick-row">
+            <label>推送模板<select id="f-template"></select></label>
+            <button type="button" class="secondary small-btn" id="f-template-preview-btn" aria-expanded="false" aria-controls="f-template-preview">预览效果</button>
+          </div>
+          <div id="f-template-preview" class="item-tpl-preview" hidden>
+            <div class="item-tpl-preview-head"><span class="field-caption" style="margin:0">消息效果预览</span><span id="f-tpl-preview-name" class="pill muted"></span></div>
+            <div id="f-tpl-preview-bubble"></div>
+            <p class="item-tpl-preview-foot">预览为本地近似效果，农历等变量以实际发送为准</p>
+          </div>
+          <p class="hint" id="f-template-hint">模板只决定消息标题、正文与版式；选「自动」按渠道绑定 → 类型专属 → 全局默认匹配，可点『预览效果』看这条事项实际会收到的消息。</p>
+          <label>备注<textarea id="f-note" rows="2" placeholder="可选"></textarea></label>
+          <div class="actions">
+            <button type="submit" class="primary">保存事项</button>
+            <button type="button" id="reset-form" class="secondary">重置</button>
+            <span id="form-msg" class="msg"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="kind-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <div class="card-head">
+        <h2>管理事项类型</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-scroll">
+        <div id="kind-list" class="kind-list"></div>
+        <form id="kind-form" class="kind-form">
+          <label class="kind-form-name">类型名称<input id="kind-name" required maxlength="30" placeholder="例如：考证提醒 / 缴费日" /></label>
+          <label class="kind-form-color">颜色<input id="kind-color" type="color" value="#60a5fa" /></label>
+          <button type="submit" class="primary">添加类型</button>
+        </form>
+        <p class="hint">事项类型可自由增删改，内置类型可改名/改色但不能删除；仍有事项使用的类型不能删除。</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="tpl-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card tpl-modal-card">
+      <div class="card-head">
+        <h2 id="tpl-form-title">新建模板</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-scroll">
+        <form id="tpl-form">
+          <input type="hidden" id="tpl-id" />
+          <label>名称<input id="tpl-name" required maxlength="30" placeholder="例如：飞书卡片提醒" /></label>
+          <label>适用类型
+            <select id="tpl-kind"></select>
+          </label>
+          <p class="hint tpl-kind-hint">留空 = 通用模板（可被渠道或事项绑定，或设为全局默认）；选某个类型后，对应类型事项在「事项专用 / 渠道绑定」都未指定时优先用它。</p>
+          <span class="field-caption">格式</span>
+          <div id="tpl-format" class="tpl-format" role="group" aria-label="消息格式">
+            <button type="button" data-format="text">文本消息</button>
+            <button type="button" data-format="card" class="active">卡片消息</button>
+          </div>
+          <p class="hint" id="tpl-format-hint"></p>
+          <div id="tpl-accent" class="accent-field">
+            <span class="field-caption">主题色</span>
+            <div id="tpl-accent-dots" class="accent-dots"></div>
+          </div>
+          <label>标题模板<input id="tpl-title" required maxlength="200" placeholder="{{title}}" /></label>
+          <label>正文模板<textarea id="tpl-body" rows="8" maxlength="2000" placeholder="支持 {{变量}} 与简单 Markdown"></textarea></label>
+          <div id="tpl-vars" class="tpl-vars"></div>
+          <p class="hint">支持 {{变量}} 与 {{#if 变量}}…{{/if}}：变量为空时条件块自动隐藏</p>
+          <details class="tpl-editor-help">
+            <summary>字段说明 · 变量含义 · 各渠道卡片边界</summary>
+            <div id="tpl-help-inline"></div>
+          </details>
+          <div class="tpl-preview-bar">
+            <span class="field-caption" style="margin-bottom:0">实时预览</span>
+            <select id="tpl-preview-item" aria-label="预览数据"><option value="">示例数据</option></select>
+          </div>
+          <div id="tpl-preview" class="tpl-editor-preview"></div>
+          <p id="tpl-preview-note" class="preview-note hint" hidden></p>
+          <div class="actions">
+            <button type="submit" class="primary">保存模板</button>
+            <button type="button" id="tpl-cancel" class="secondary">取消</button>
+            <span id="tpl-msg" class="msg"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="counter-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card counter-modal-card">
+      <div class="card-head">
+        <h2 id="counter-form-title">新建日子</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-scroll">
+        <form id="counter-form">
+          <input type="hidden" id="counter-id" />
+          <div id="counter-mode" class="counter-mode" role="group" aria-label="日子类型">
+            <button type="button" data-counter-mode="countdown" class="active"><b>倒数日</b><small>期待的那天 · 还有几天</small></button>
+            <button type="button" data-counter-mode="countup"><b>正数日</b><small>开始的那天 · 已经几天</small></button>
+          </div>
+          <label>名称<input id="counter-title" required maxlength="40" placeholder="例如：春节回家 / 在一起" autocomplete="off" /></label>
+          <div class="row">
+            <label><span id="counter-date-label">目标日期</span><input id="counter-date" type="date" required /></label>
+            <label>颜色<input id="counter-color" type="color" value="#60a5fa" /></label>
+          </div>
+          <p class="hint counter-preview" id="counter-preview"></p>
+          <div class="actions">
+            <button type="submit" class="primary" id="counter-save">保存</button>
+            <button type="button" id="counter-del" class="secondary danger" hidden>删除</button>
+            <button type="button" id="counter-cancel" class="secondary">取消</button>
+            <span id="counter-msg" class="msg"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="capsule-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card capsule-modal-card">
+      <div class="card-head">
+        <h2>写给未来的你</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-scroll">
+        <form id="capsule-form">
+          <div id="cap-smtp-warn" class="hint-box cap-smtp-warn" hidden>尚未配置发件邮箱（SMTP），到期将无法送达；请先到「推送设置 → 发件邮箱（SMTP）」配置发件邮箱。 <button type="button" id="cap-go-smtp" class="link-btn">去配置</button></div>
+          <label>收件邮箱<input id="cap-recipient" type="email" required placeholder="name@example.com" autocomplete="off" /></label>
+          <label>信件抬头
+            <input id="cap-salutation" maxlength="40" value="致未来的你" placeholder="例如：致将来的她" autocomplete="off" />
+          </label>
+          <p class="hint cap-salutation-hint">信开头的称呼，默认「致未来的你」，也可以写成「致二十岁的自己」「致将来的她」。</p>
+          <div class="row">
+            <label>开启日期<input id="cap-date" type="date" required /></label>
+            <label>开启时间<input id="cap-time" type="time" required value="09:00" /></label>
+          </div>
+          <p class="hint" id="cap-time-hint">开启时间需晚于当前时间，请选择当前时间的下一个整分钟或更晚；到期后调度器每 30 秒检查一次自动送达。</p>
+          <label>邮件标题（可选）<input id="cap-subject" maxlength="120" placeholder="留空则用「来自 YYYY-MM-DD 的一封信」" /></label>
+          <label>信件正文
+            <span class="cap-body-wrap">
+              <textarea id="cap-body" rows="9" required maxlength="5000" placeholder="把此刻的话写给未来的你……"></textarea>
+              <span id="cap-count" class="cap-count">0 / 5000</span>
+            </span>
+          </label>
+          <label class="check"><input type="checkbox" id="cap-confirm" /> 我已确认：封存后不可修改、不可查看</label>
+          <p class="hint cap-note">封存后内容会立即加密保存，<strong>没有任何界面或接口可以再查看或修改它</strong>；到期后自动通过邮件发送到上面的收件邮箱（送达后本应用会删除解密密钥）。</p>
+          <div id="cap-msg" class="msg" role="alert"></div>
+          <div class="actions">
+            <button type="submit" class="primary">保存并封存</button>
+            <button type="button" id="cap-cancel" class="secondary">取消</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <section class="day-dock collapsed" id="cal-dock" aria-label="倒数日与正数日">
+    <div class="day-dock-head" id="day-dock-head">
+      <button type="button" class="day-dock-title" id="dock-title-btn" title="点击收起或展开日子">
+        <span class="day-dock-dot" aria-hidden="true"></span><h3>日子</h3>
+        <span class="dock-count-badge" id="dock-count">0</span>
+      </button>
+      <span class="dock-capsule-preview" id="dock-capsule-preview">日子胶囊</span>
+      <div class="day-dock-actions">
+        <button type="button" class="primary day-dock-add" id="counter-new" title="新建日子">
+          <span class="add-full">+ 新建日子</span>
+        </button>
+        <button type="button" class="icon-btn" id="dock-toggle" aria-label="收起或展开日子卡片" aria-expanded="false" title="展开 / 收起"><svg class="dock-chev" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
+      </div>
+    </div>
+    <div class="counter-wrap">
+      <div class="counter-wrap-inner">
+        <div id="counter-cards" class="counter-cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="auth-screen" class="auth-screen checking">
+    <div class="auth-card">
+      <div id="auth-checking" class="auth-checking"><span class="auth-spin" aria-hidden="true"></span>正在进入小纸鹤…</div>
+      <div class="auth-inner">
+        <div class="auth-brand">
+          <span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M62 64L90 76L70 74Z" fill="#BFDBFE"/><path d="M50 52L90 36L64 66Z" fill="#DBEAFE"/><path d="M34 64L50 52L64 66L48 78Z" fill="#FFFFFF"/><path d="M34 64L10 38L50 52Z" fill="#FFFFFF"/><path d="M34 64L20 26L28 28L44 58Z" fill="#FFFFFF"/><path d="M20 26L10 28L22 33Z" fill="#DBEAFE"/></svg></span>
+          <h2>小纸鹤</h2>
+        </div>
+        <p class="auth-sub">本地优先 · 每个账号拥有独立的数据与密钥空间，互不干扰</p>
+        <div class="auth-tabs" id="auth-tabs" role="tablist">
+          <button type="button" data-auth-mode="login" class="active">登录</button>
+          <button type="button" data-auth-mode="register" id="auth-reg-tab">注册</button>
+        </div>
+        <form id="auth-form" class="auth-form" autocomplete="on">
+          <label>用户名<input id="auth-username" autocomplete="username" maxlength="32" required placeholder="2–32 个字符" /></label>
+          <label id="auth-display-wrap" hidden>昵称（可选）<input id="auth-display" autocomplete="nickname" maxlength="40" placeholder="留空则使用用户名" /></label>
+          <label>密码<input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required placeholder="至少 6 位" /></label>
+          <label id="auth-password2-wrap" hidden>确认密码<input id="auth-password2" type="password" autocomplete="new-password" maxlength="128" placeholder="再次输入密码" /></label>
+          <div id="auth-msg" class="msg" role="alert"></div>
+          <button type="submit" class="primary auth-submit" id="auth-submit">登 录</button>
+        </form>
+        <p class="auth-foot" id="auth-foot">飞牛 NAS 用户从桌面「小纸鹤」图标进入可免登录，飞牛账号自动隔离各自数据。</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card settings-modal-card">
+      <div class="card-head" style="margin-bottom:0">
+        <h2>设置与数据</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="关闭设置">×</button>
+      </div>
+      <div class="settings-nav" id="settings-nav" role="tablist">
+        <button type="button" data-set-tab="prefs" class="active">偏好设置</button>
+        <button type="button" data-set-tab="channels">推送设置</button>
+        <button type="button" data-set-tab="account">账号安全</button>
+        <button type="button" data-set-tab="backup">备份与还原</button>
+        <button type="button" data-set-tab="users" id="set-nav-users" hidden>用户管理</button>
+      </div>
+      <div class="modal-scroll settings-scroll">
+
+        <section class="set-panel" id="set-panel-prefs">
+          <div class="set-card" id="set-skin-card">
+            <h4>页面皮肤</h4>
+            <p class="hint" style="margin-top:0">选择界面外观质感，切换后立即生效。</p>
+            <div class="skin-options" id="set-skin-switch" role="group" aria-label="页面皮肤"></div>
+            <p class="hint">只影响当前浏览器外观，不影响数据。</p>
+          </div>
+          <div class="set-card">
+            <h4>日子卡片（倒数日 / 正数日）</h4>
+            <p class="hint">日子卡片为真悬浮窗：界面完全展开（宽屏 ≥1440px）时默认在屏幕最右侧展开，布局自动左移让位、互不遮挡；界面未完全展开或移动端默认以通透玻璃胶囊悬浮在右下角。收起态接近透明玻璃，展开与收起之间宽度、高度与透明度平滑过渡。</p>
+            <label class="field-label">进入应用时的默认状态
+              <select id="set-dock-default">
+                <option value="auto">跟随界面宽度（宽屏右侧展开，窄屏/手机右下胶囊，默认）</option>
+                <option value="collapsed">始终胶囊收起悬浮右下角</option>
+                <option value="expanded">始终展开卡片</option>
+                <option value="last">记住上次手动收起 / 展开状态</option>
+              </select>
+            </label>
+            <label class="field-label">胶囊（收起）背景不透明度：<b id="set-col-op-val">10%</b>
+              <input type="range" id="set-dock-col-op" min="0" max="95" step="1" value="10" />
+            </label>
+            <p class="hint">默认 10% 接近透明玻璃；调到 0% 时去掉底色、毛玻璃和阴影，只保留外圈椭圆细描边方便辨认（鼠标悬停时轻微显出底色）。数值越高底色越实，文字始终保持清晰。</p>
+            <label class="field-label">展开状态背景不透明度：<b id="set-exp-op-val">88%</b>
+              <input type="range" id="set-dock-exp-op" min="45" max="100" step="1" value="88" />
+            </label>
+            <p class="hint">收起与展开之间会自动平滑过渡背景透明度，不会生硬跳变。拖动滑块可实时预览右侧胶囊效果。</p>
+          </div>
+          <div class="set-card">
+            <h4>日历信息显示</h4>
+            <label class="check"><input type="checkbox" id="set-cal-lunar" /> 显示农历、二十四节气与干支生肖</label>
+            <label class="check"><input type="checkbox" id="set-cal-badge" /> 显示官方放假「休 / 班」角标与假期卡片</label>
+            <label class="check"><input type="checkbox" id="set-cal-memorial" /> 显示国家纪念日 / 国家公祭日（如抗战胜利纪念日、烈士纪念日、南京大屠杀死难者国家公祭日）</label>
+            <p class="hint" id="set-notice-years-hint">放假调休依据国务院办公厅通知，已收录 2025–2027 年官方安排；未公布年份只标节日名，不臆测调休。</p>
+          </div>
+          <div id="prefs-msg" class="msg"></div>
+          <div class="actions">
+            <button type="button" class="primary" id="prefs-save">保存偏好设置</button>
+          </div>
+          <div class="set-card" id="set-reset-card">
+            <h4>恢复默认设置</h4>
+            <p class="hint" style="margin-top:0">只重置设置与外观，不会删除你创建的事项、日子、渠道和自建内容。</p>
+            <div class="reset-row">
+              <div class="reset-row-text">
+                <b>偏好与皮肤</b>
+                <p class="hint">恢复日子卡片默认状态/收起与展开不透明度、三项日历显示开关，页面皮肤回玻璃拟态（保留日子排序）。</p>
+              </div>
+              <button type="button" class="secondary small-btn" id="reset-prefs-btn">恢复默认偏好</button>
+            </div>
+            <div class="reset-row">
+              <div class="reset-row-text">
+                <b>内置模板</b>
+                <p class="hint">把 8 套内置模板恢复为出厂文案与样式，并把全局默认恢复为内置「简洁文本」；你自建的模板不受影响</p>
+              </div>
+              <button type="button" class="secondary small-btn" id="reset-templates-btn">重置内置模板</button>
+            </div>
+            <div class="reset-row">
+              <div class="reset-row-text">
+                <b>内置事项类型</b>
+                <p class="hint">把 5 个内置类型的名称、颜色和排序恢复默认；自建类型与已有事项不受影响</p>
+              </div>
+              <button type="button" class="secondary small-btn" id="reset-kinds-btn">重置内置类型</button>
+            </div>
+            <div class="reset-row">
+              <div class="reset-row-text">
+                <b>新手引导</b>
+                <p class="hint">之前选择过『不再弹出』时，可在这里重新显示</p>
+              </div>
+              <button type="button" class="secondary small-btn" id="onboarding-reset-btn">重新显示新手引导</button>
+            </div>
+            <div id="reset-msg" class="msg"></div>
+          </div>
+        </section>
+
+        <section class="set-panel" id="set-panel-channels" hidden>
+          <p class="hint" style="margin:0 0 10px">推送渠道与发件邮箱都在这里管理；事项、每日推送和未来寄语会使用你在这里配置的渠道与发件邮箱。</p>
+          <div class="set-card" id="set-default-channel-card">
+            <h4>全局默认渠道</h4>
+            <p class="hint" style="margin-top:0">设置后，所有推送默认走这个渠道：未单独指定渠道的事项、未指定渠道的每日推送都由它发送；小纸鹤被停用/异常中断后的启停提醒，以及停机恢复的补发摘要也优先发到这里。未来寄语（给未来的一封信）仍由发件邮箱直接寄给信内填写的收件人，不经过默认渠道。</p>
+            <div class="row">
+              <label>默认推送渠道<select id="set-default-channel"></select></label>
+            </div>
+            <label class="check"><input type="checkbox" id="set-lifecycle-notify" /> 启停提醒：小纸鹤被停用或异常中断后重新运行时，推送一条通知</label>
+            <p class="hint">开启后：正常停用（飞牛停用应用、NAS 关机/重启/升级）前会发一条「小纸鹤已停止运行」；重新启动时若停机超过 60 秒或被强制终止（崩溃、断电、kill），会发一条恢复通知并说明停机时长与补发策略。停用瞬间被强制杀死无法即时发送，会在下次启动时补发通知。通知优先走全局默认渠道，未设置时走最早启用的渠道。</p>
+            <div class="actions">
+              <button type="button" class="primary" id="save-default-channel">保存默认渠道</button>
+              <span id="default-channel-msg" class="msg"></span>
+            </div>
+          </div>
+          <div class="channels-layout">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>推送渠道</h2>
+                  <p class="hint">添加多个机器人 / Webhook / 收件渠道；事项可指定渠道，未指定则跟随全局默认渠道（未设置默认渠道时推送到所有启用渠道）。</p>
+                </div>
+                <button id="add-channel" class="primary">+ 添加渠道</button>
+              </div>
+              <div id="channel-list" class="list"></div>
+              <form id="channel-form" class="channel-form" hidden>
+                <div class="card-head"><h2 id="channel-form-title">添加渠道</h2><button type="button" id="cancel-channel" class="link-btn">取消</button></div>
+                <input type="hidden" id="ch-id" />
+                <div class="row">
+                  <label>名称<input id="ch-name" required maxlength="60" placeholder="例如：我的飞书 / 钉钉提醒" /></label>
+                  <label>类型
+                    <select id="ch-type">
+                      <option value="feishu">飞书</option>
+                      <option value="dingtalk">钉钉</option>
+                      <option value="webhook">通用 Webhook</option>
+                      <option value="email">邮箱（SMTP）</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="ch-fields"></div>
+                <p class="hint" id="ch-webhook-hint" hidden>通用 Webhook 会向该 URL 发送 POST JSON：title、text（标题+换行+正文）、content、msgtype；卡片模板还会带 markdown 字段，提醒去重时带 dedupe_key。填了 Bearer 密钥会附带 Authorization: Bearer &lt;密钥&gt; 请求头。适合接入自建通知服务 / 自动化平台 / 自建机器人等。</p>
+                <div id="ch-email-extra" class="smtp-inline" hidden>
+                  <div class="smtp-inline-head">
+                    <h3>发件邮箱</h3>
+                    <span id="ch-smtp-status" class="smtp-inline-status"></span>
+                  </div>
+                  <p class="hint smtp-inline-hint" id="ch-smtp-hint"></p>
+                </div>
+                <label>推送模板
+                  <select id="ch-template"><option value="">自动（跟随事项专用 / 类型专属 / 全局默认）</option></select>
+                </label>
+                <p class="hint" id="ch-template-hint">「自动」表示本渠道不锁定模板；「指定模板」表示本渠道默认用它发送。无论渠道怎么选，事项里单独指定的「推送模板」始终优先于渠道模板。</p>
+                <div id="ch-tpl-preview-wrap" class="ch-tpl-preview-wrap">
+                  <div class="ch-tpl-preview-head">
+                    <span class="hint">模板效果预览</span>
+                    <span id="ch-tpl-preview-name" class="pill muted"></span>
+                  </div>
+                  <div id="ch-tpl-preview" class="ch-tpl-preview"></div>
+                </div>
+                <p class="hint" id="ch-secret-hint">凭据独立保存在 NAS 私有目录（0600 权限保护），不写入数据库；接口与日志不回显明文，留空表示保持原值。可先点「测试」验证连通性再保存。</p>
+                <div class="actions">
+                  <button type="submit" class="primary">保存渠道</button>
+                  <button type="button" id="ch-test-btn">测试</button>
+                  <span id="channel-form-msg" class="msg"></span>
+                </div>
+              </form>
+            </div>
+            <div class="card" id="smtp-section">
+              <div class="card-head">
+                <div>
+                  <h2>发件邮箱（SMTP）</h2>
+                  <p class="hint">发件邮箱只需配置一个；邮箱渠道、每日推送和未来寄语都会用它发信。</p>
+                </div>
+                <button id="smtp-new" class="primary">配置发件邮箱</button>
+              </div>
+              <div id="smtp-list" class="smtp-grid"></div>
+              <form id="smtp-form" class="smtp-form" hidden>
+                <div class="card-head"><h2 id="smtp-form-title">配置发件邮箱</h2><button type="button" id="cancel-smtp" class="link-btn">取消</button></div>
+                <div class="row">
+                  <label>邮箱服务商
+                    <select id="smtp-provider">
+                      <option value="qq">QQ 邮箱</option>
+                      <option value="163">163 邮箱</option>
+                      <option value="126">126 邮箱</option>
+                      <option value="gmail">Gmail</option>
+                      <option value="icloud">iCloud 邮箱</option>
+                      <option value="aliyun">阿里企业邮</option>
+                      <option value="exmail">腾讯企业邮</option>
+                      <option value="custom">自定义 SMTP</option>
+                    </select>
+                  </label>
+                  <label>发件邮箱地址<input id="smtp-from" type="email" maxlength="120" placeholder="例如：123456@qq.com" autocomplete="off" /></label>
+                </div>
+                <div class="row">
+                  <label>密码 / 授权码<input id="smtp-pass" type="password" placeholder="填写邮箱授权码 / 应用专用密码" autocomplete="new-password" /></label>
+                  <label>发件人名称（可选）<input id="smtp-fromname" maxlength="60" placeholder="例如：小纸鹤提醒" autocomplete="off" /></label>
+                </div>
+                <div class="smtp-server-row">
+                  <label>服务器地址<input id="smtp-host" maxlength="120" placeholder="smtp.qq.com" autocomplete="off" /></label>
+                  <label>端口<input id="smtp-port" type="number" min="1" max="65535" placeholder="465" /></label>
+                  <label>加密方式
+                    <select id="smtp-security">
+                      <option value="ssl">SSL/TLS（常用 465）</option>
+                      <option value="starttls">STARTTLS（常用 587）</option>
+                      <option value="none">不加密</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="hint smtp-inline-hint">QQ / 163 / 126 请填网页版邮箱设置里生成的「授权码」，Gmail / iCloud 用「应用专用密码」，不是登录密码。授权码只保存在 NAS 本机，不会回显、不写日志。</p>
+                <div class="actions">
+                  <button type="submit" class="primary">保存发件邮箱</button>
+                  <span id="smtp-form-msg" class="msg"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-panel" id="set-panel-account" hidden>
+          <div class="set-card account-hero">
+            <div class="account-hero-top">
+              <span class="user-avatar large" id="set-acc-avatar">小</span>
+              <div>
+                <h4 id="set-acc-name">用户</h4>
+                <p class="hint" id="set-acc-sub">本地账号</p>
+              </div>
+            </div>
+            <div class="account-badges" id="set-acc-badges"></div>
+            <p class="hint">数据隔离说明：每个账号使用独立的 SQLite 数据库与独立的密钥文件（Webhook、加签、多份 SMTP、未来寄语解密密钥各自分开），定时投递也只在本账号空间内运行。</p>
+            <p class="hint" id="set-acc-owner-note"></p>
+          </div>
+          <div class="set-card" id="local-pw-card">
+            <h4>修改登录密码</h4>
+            <form id="pw-form">
+              <label class="field-label">原密码<input type="password" id="pw-old" autocomplete="current-password" required /></label>
+              <div class="row">
+                <label class="field-label">新密码（至少 6 位）<input type="password" id="pw-new" autocomplete="new-password" required /></label>
+                <label class="field-label">确认新密码<input type="password" id="pw-new2" autocomplete="new-password" required /></label>
+              </div>
+              <div id="pw-msg" class="msg"></div>
+              <div class="actions">
+                <button type="submit" class="primary">修改密码</button>
+                <button type="button" class="secondary danger" id="auth-logout-btn">退出登录</button>
+              </div>
+            </form>
+          </div>
+          <div class="set-card" id="trim-sso-card" hidden>
+            <h4>飞牛账号 · 免注册免登录</h4>
+            <p class="hint">从飞牛桌面打开小纸鹤时，飞牛统一网关会把当前飞牛登录账号自动识别为你的小纸鹤账号，<strong>无需注册、无需登录</strong>，并自动创建完全独立的数据空间（事项、渠道、凭据、模板与未来寄语各自隔离）。修改密码或退出登录请前往飞牛系统设置。</p>
+          </div>
+        </section>
+
+        <section class="set-panel" id="set-panel-backup" hidden>
+          <div class="set-card">
+            <h4>备份当前账号数据</h4>
+            <p class="hint">备份包含当前账号的事项、日子、渠道、模板、未来寄语与偏好设置。你可以把备份<strong>留存到 NAS 本地</strong>（存在本应用数据目录，仅当前账号可见；手动备份与还原前自动快照各保留最近 3 份，互不挤占），也可从<strong>本地备份记录导出成 JSON 文件</strong>带到新设备还原。</p>
+            <label class="check"><input type="checkbox" id="bk-inc-secrets" checked /> 包含推送凭据与密钥（Webhook/加签、SMTP 授权码与收件人、封存寄语的解密密钥）</label>
+            <p class="hint bk-warn" id="bk-sec-warn">注意：含密钥的备份含明文密钥文本，请只保存在自己信任的位置（本地留存仅当前账号可恢复），不要发给他人或上传公开网盘。</p>
+            <p class="hint" id="bk-no-sec-hint" hidden>未勾选包含密钥：导出文件不含 Webhook/SMTP 凭据与寄语密钥，且<strong>处于封存中的未来寄语不会被导出</strong>（没有密钥无法送达）。用这类备份还原时，<strong>当前账号现有的凭据与已封存寄语会完整保留</strong>；仅新增的渠道可能需要事后补填凭据。</p>
+            <p class="hint">触发实例不导出，还原后会自动重建并拦截历史过期提醒补发；诊断日志请在「日志」页的「导出诊断包 (.json)」单独下载。</p>
+            <div class="actions bk-export-actions">
+              <button type="button" class="primary" id="bk-local-btn">留存到本地（NAS）</button>
+            </div>
+            <p class="hint bk-export-hint" id="bk-export-hint">点「留存到本地（NAS）」会按上方「包含凭据」勾选把当前数据保存为一份快照；需要备份 JSON 文件时，在下方「本地备份记录」对应行点「导出」即可下载该快照（新设备迁移请选含凭据的快照并在还原时勾选恢复凭据）。手动备份与还原前自动快照各保留最近 3 份。</p>
+            <p id="bk-export-msg" class="hint"></p>
+          </div>
+
+          <div class="set-card">
+            <h4>本地备份记录（手动 / 还原前自动各保留最近 3 份）</h4>
+            <p class="hint">手动备份与还原前自动快照各保留最近 3 份，互不挤占，超出自动清理同类最久一份；点「恢复」可回滚（恢复前也会先留存当前状态）。</p>
+            <div id="bk-snapshots" class="bk-snapshots"><p class="hint">加载中…</p></div>
+          </div>
+
+          <div class="set-card">
+            <h4>从备份文件还原（新设备 / 当前账号）</h4>
+            <input type="file" id="bk-file" accept=".json,application/json" hidden />
+            <div class="actions" style="margin-top:0">
+              <button type="button" class="secondary" id="bk-pick-file">选择备份 JSON 文件…</button>
+              <span id="bk-file-name" class="hint">未选择文件</span>
+            </div>
+            <div id="bk-preview-box" class="bk-preview-box" hidden></div>
+            <div class="bk-modes" id="bk-modes">
+              <label class="radio-card"><input type="radio" name="bk-mode" value="merge" checked /><span><b>合并还原</b><small>保留当前已有数据，同名类型自动对齐、同 ID 记录更新，推荐用于跨设备迁移增量</small></span></label>
+              <label class="radio-card"><input type="radio" name="bk-mode" value="overwrite" /><span><b>覆盖还原</b><small>用备份内容替换当前账号的普通业务数据；还原前自动留存安全快照（与手动备份各自保留最近 3 份，互不覆盖）；不含凭据的备份不会清除当前凭据与已封存寄语</small></span></label>
+            </div>
+            <label class="check" id="bk-restore-sec-wrap" hidden><input type="checkbox" id="bk-restore-secrets" checked /> 备份里包含凭据，一并恢复凭据与密钥</label>
+            <div id="bk-msg" class="msg"></div>
+            <div class="actions">
+              <button type="button" class="primary" id="bk-restore-btn" disabled>执行还原</button>
+            </div>
+          </div>
+        </section>
+        <section class="set-panel" id="set-panel-users" hidden>
+          <div class="set-card">
+            <h4>注册与飞牛账号说明</h4>
+            <label class="check"><input type="checkbox" id="adm-allow-reg" /> 允许新用户注册本地账号（关闭后已有账号仍可正常登录）</label>
+            <p class="hint">飞牛 NAS 用户不受此开关限制：只要通过飞牛统一网关打开小纸鹤，系统就会按其飞牛 UID 自动识别或开通独立空间并免登录。首个管理员认领升级前的原有数据（主空间），其余账号自动使用各自独立的新空间。</p>
+          </div>
+          <div class="set-card">
+            <h4>已开通账号</h4>
+            <div id="adm-user-list" class="adm-user-list"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="./app.js"></script>
+  <script src="./calendar.js"></script>
+</body>
+</html>

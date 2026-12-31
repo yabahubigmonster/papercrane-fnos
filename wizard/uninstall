@@ -1,0 +1,25 @@
+[
+  {
+    "stepTitle": "卸载方式",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "默认只卸载程序本身：保留所有事项、投递记录与推送渠道凭据，重新安装或升级后直接沿用。"
+      },
+      {
+        "type": "tips",
+        "helpText": "要「彻底清除数据」，请把下面的输入框改成 delete（区分大小写）。卸载时将先停止服务，再删除：① 配置目录 @appconf/papercrane（主空间凭据 secrets.json 与各用户独立凭据 secrets.d/）；② 数据目录 @appdata/papercrane（事项与投递记录 reminders.db、多用户账号库 auth.db、各用户独立空间 tenants/、本地备份与还原前安全快照 backups/、运行日志 app.log）；③ 早期版本残留目录 @appconf/fnreminder 与 @appdata/fnreminder；④ 运行期文件 app.sock / app.pid。本应用不使用 systemd、计划任务、容器或挂载。该操作不可撤销，若只是想重装请保持 keep。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_data_action",
+        "label": "keep = 保留数据（默认）；delete = 完全移除数据",
+        "initValue": "keep",
+        "rules": [
+          { "required": true, "message": "请填写 keep 或 delete" },
+          { "pattern": "^(keep|delete)$", "message": "只能填写 keep 或 delete（小写）" }
+        ]
+      }
+    ]
+  }
+]

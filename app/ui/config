@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "papercrane.main": {
+      "title": "小纸鹤",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/papercrane",
+      "gatewaySocket": "app.sock",
+      "url": "/app/papercrane/",
+      "allUsers": true
+    }
+  }
+}
