@@ -1,0 +1,114 @@
+#!/bin/bash
+# 小纸鹤（papercrane）uninstall_init —— 卸载前执行。
+#
+# wizard_data_action 由「卸载方式」向导写入：
+#   keep   （默认）只停服务并保留全部数据与凭据，重新安装或升级后直接沿用；
+#   delete          停服务后彻底删除配置目录、数据目录、旧版残留与运行期文件。
+#
+# 注意：升级流程同样会执行卸载脚本，因此默认必须是 keep；任何无条件删除
+# 都会把升级变成一次全新安装。
+set -u
+
+APPNAME="papercrane"
+#: 早期版本沿用过的目录名，彻底清理时一并处理，避免留下孤儿目录。
+LEGACY_APPNAME="fnreminder"
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+APPDEST="${TRIM_APPDEST:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+PKGETC="${TRIM_PKGETC:-${APPDEST}/etc}"
+PKGVAR="${TRIM_PKGVAR:-${APPDEST}/var}"
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+#: 运行期临时日志的搜索根目录，便于测试时指向临时目录。
+TMP_BASE="${PAPERCRANE_TMPDIR:-/tmp}"
+
+note() {
+    echo "papercrane: $1"
+    [ -n "$LOG" ] && echo "papercrane: $1" >> "$LOG" 2>/dev/null
+    return 0
+}
+
+# 先停服务：此时程序文件仍然存在，能让调度线程干净退出并释放 socket。
+if [ -x "${SCRIPT_DIR}/main" ]; then
+    "${SCRIPT_DIR}/main" stop >/dev/null 2>&1 || true
+fi
+
+ACTION="${wizard_data_action:-keep}"
+if [ "$ACTION" != "delete" ]; then
+    note "卸载：保留配置与数据（彻底移除请在卸载向导里填 delete）"
+    exit 0
+fi
+
+note "卸载：开始彻底移除配置与数据"
+REMOVED=0
+FAILED=""
+
+# 路径守卫：只允许删除 *//@appconf/<name> 或 *//@appdata/<name>。
+# 变量为空或被改写成其它路径时一律跳过，避免误删。
+remove_dir() {
+    local path="$1" expect="$2" label="$3"
+    [ -n "$path" ] || return 0
+    # 归一化为 POSIX 分隔符后再做守卫判断（fnOS 本身是正斜杠，这里同时兼容本地模拟测试）。
+    local norm
+    norm="$(printf '%s' "$path" | tr '\\' '/')"
+    case "$norm" in
+        */@appconf/"$expect"|*/@appdata/"$expect") ;;
+        *) note "跳过 $label（路径不符合预期，未删除）：$path"; return 0 ;;
+    esac
+    [ -e "$path" ] || return 0
+    if rm -rf -- "$path" 2>/dev/null; then
+        note "已删除 $label：$path"
+        REMOVED=$((REMOVED + 1))
+    else
+        note "无法删除 $label：$path（权限不足或目录被占用）"
+        FAILED="${FAILED}${path} "
+    fi
+}
+
+remove_file() {
+    local path="$1" label="$2"
+    [ -n "$path" ] || return 0
+    [ -e "$path" ] || return 0
+    if rm -f -- "$path" 2>/dev/null; then
+        note "已删除 $label：$path"
+        REMOVED=$((REMOVED + 1))
+    else
+        note "无法删除 $label：$path"
+        FAILED="${FAILED}${path} "
+    fi
+}
+
+# 运行期文件：PID 文件要先于数据目录清理，且即使目录不在了也不报错。
+remove_file "${PKGVAR}/app.pid" "PID 文件"
+remove_file "${APPDEST}/app.sock" "运行期 socket"
+for pattern in "${TMP_BASE}/${APPNAME}.log."* "${TMP_BASE}/${APPNAME}-"*.log; do
+    for file in $pattern; do
+        [ -e "$file" ] && remove_file "$file" "临时日志"
+    done
+done
+
+# 当前版本的配置与数据目录（TRIM_PKGETC / TRIM_PKGVAR 指向本应用目录）。
+remove_dir "$PKGETC" "$APPNAME" "配置目录（凭据）"
+remove_dir "$PKGVAR" "$APPNAME" "数据目录（事项与日志）"
+# 早期版本目录：与当前目录同级（/volN/@appconf/fnreminder、/volN/@appdata/fnreminder）。
+remove_dir "$(dirname "$PKGETC")/${LEGACY_APPNAME}" "$LEGACY_APPNAME" "旧版配置目录"
+remove_dir "$(dirname "$PKGVAR")/${LEGACY_APPNAME}" "$LEGACY_APPNAME" "旧版数据目录"
+
+# 本应用不创建自启动项，但既然要「彻底移除」，就检查并如实说明。
+LEFTOVERS=""
+for pattern in /etc/systemd/system/${APPNAME}* /etc/cron.d/${APPNAME}* /etc/cron.daily/${APPNAME}*; do
+    [ -e "$pattern" ] && LEFTOVERS="${LEFTOVERS}${pattern} "
+done
+if [ -n "$LEFTOVERS" ]; then
+    note "发现非本应用创建的自启动/计划任务，未删除（请自行确认）：$LEFTOVERS"
+else
+    note "自启动项 / 服务 / 计划任务：无（本应用由应用中心管理，不使用 systemd 与 cron）"
+fi
+note "容器 / 挂载 / 共享目录：无（本应用不创建容器与挂载）"
+
+if [ -n "$FAILED" ]; then
+    note "清理结果：成功 ${REMOVED} 项；以下内容未能删除，请手动处理：${FAILED}"
+    note "手动清理示例：sudo rm -rf <上面列出的路径>"
+else
+    note "清理结果：已完全移除配置与数据（${REMOVED} 项）"
+fi
+exit 0

@@ -1,0 +1,35 @@
+#!/bin/bash
+# 小纸鹤（papercrane）uninstall_callback —— 应用文件移除后执行。
+#
+# 用户数据（TRIM_PKGETC / TRIM_PKGVAR）的保留或删除已在 uninstall_init 中
+# 按向导选择处理；这里只做最后一道运行期残留清理，避免留下失效的 socket
+# 与 PID 文件。
+set -u
+
+APPNAME="papercrane"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+APPDEST="${TRIM_APPDEST:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+PKGVAR="${TRIM_PKGVAR:-${APPDEST}/var}"
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+note() {
+    echo "papercrane: $1"
+    [ -n "$LOG" ] && echo "papercrane: $1" >> "$LOG" 2>/dev/null
+    return 0
+}
+
+# 卸载流程中若服务未完全退出，这里再兜底一次（文件可能已移除，忽略失败）。
+if [ -f "${PKGVAR}/app.pid" ]; then
+    pid="$(head -n 1 "${PKGVAR}/app.pid" | tr -d '[:space:]')"
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null || true
+        sleep 1
+        kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null || true
+        note "已结束残留进程：$pid"
+    fi
+fi
+
+rm -f "${APPDEST}/app.sock" "${PKGVAR}/app.pid" 2>/dev/null
+
+note "卸载回调完成：运行期残留已清理"
+exit 0

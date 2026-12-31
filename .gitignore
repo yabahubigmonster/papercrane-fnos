@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+app/data/
+*.fpk
+secrets.json
+.DS_Store

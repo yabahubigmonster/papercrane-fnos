@@ -1,0 +1,17 @@
+appname               = papercrane
+version               = 0.0.32
+display_name          = 小纸鹤
+desc                  = 本地优先的日历待办与定时提醒，支持飞书、钉钉等多渠道 Hook 推送，数据不出 NAS；支持多账号独立空间与备份还原。
+maintainer            = 哑巴湖
+maintainer_url        = https://github.com/yabahubigmonster/papercrane-fnos
+distributor           = 哑巴湖
+distributor_url       = https://github.com/yabahubigmonster/papercrane-fnos
+source                = thirdparty
+platform              = x86
+desktop_uidir         = ui
+desktop_applaunchname = papercrane.main
+install_dep_apps      = python312
+os_min_version        = 1.1.3100
+ctl_stop              = true
+disable_authorization_path = true
+changelog             = v0.0.32：本地优先的日历待办与定时提醒——支持公历/农历、法定节假日与调休、灵活重复规则与未来 3 次提醒预览、自然语言快速添加、飞书/钉钉/Webhook/邮件推送与自定义模板、生日纪念日提示、每日温馨推送、日子胶囊与未来寄语、多账号独立空间与备份还原，支持飞牛账号免登录，移动端适配。
